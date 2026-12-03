@@ -1,8 +1,8 @@
 class Frugalbar < Formula
   desc "Track AI usage & dev limits in the macOS menu bar"
   homepage "https://github.com/seankoji-com/frugalbar"
-  url "https://github.com/seankoji-com/frugalbar/releases/download/v0.39.0/frugalbar-v0.39.0-arm64.tar.gz"
-  sha256 "17b4a5168e3b6578d26ee94e155c9c65c938626f09fd8c82b25b7f315fb42d05"
+  url "https://github.com/seankoji-com/frugalbar/releases/download/v0.40.0/frugalbar-v0.40.0-arm64.tar.gz"
+  sha256 "b74e0e83bcad5b616f6f8c88c3d3704f156af4e3587c9f94b6a86cbdf5430dea"
 
   depends_on arch: :arm64
   depends_on macos: :sequoia
