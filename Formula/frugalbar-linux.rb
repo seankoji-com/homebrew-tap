@@ -18,8 +18,9 @@ class FrugalbarLinux < Formula
   def install
     # Upstream resolves argv[0] into the versioned Cellar. Desktop and login
     # entries must keep following this formula's opt link after an upgrade.
+    launcher = (opt_bin/"frugalbar-linux").to_s.dump
     inreplace "frugalbar_linux/config.py", "executable = Path(sys.argv[0]).resolve()",
-              "executable = Path(#{(opt_bin/"frugalbar-linux").to_s.dump})"
+              "executable = Path(#{launcher})"
     libexec.install "frugalbar_linux"
     libexec.install "packaging/launch.py"
     (bin/"frugalbar-linux").write <<~SH
