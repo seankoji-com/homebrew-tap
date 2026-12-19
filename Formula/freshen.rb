@@ -5,7 +5,6 @@
 class Freshen < Formula
   desc "Manage Git repositories and self-hosted GitHub Actions runners"
   homepage "https://github.com/seankoji-com/freshen"
-  version "0.2.1"
   license "Apache-2.0"
 
   on_macos do
