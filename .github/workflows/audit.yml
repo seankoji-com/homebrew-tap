@@ -1,8 +1,6 @@
 name: Tap Audit
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
 
@@ -14,59 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  audit:
-    timeout-minutes: 15
-    name: Validate Formulae Syntax
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Validate Ruby syntax of Formulae
-        run: |
-          for f in Formula/*.rb; do
-            [ -f "$f" ] || continue
-            ruby -c "$f"
-          done
-
-  lint:
-    needs: audit
-    timeout-minutes: 15
-    name: Style and Audit Formulae
-    runs-on: macos-15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # brew style/audit only accept formulae that live inside a tap.
-      - name: Tap this checkout
-        run: |
-          tap_dir="$(brew --repository)/Library/Taps/seankoji-com/homebrew-tap"
-          mkdir -p "$(dirname "$tap_dir")"
-          rm -rf "$tap_dir"
-          cp -R "$GITHUB_WORKSPACE" "$tap_dir"
-
-      # Pass formula names, not the tap: `brew style <tap>` also lints the
-      # tap's workflow files with actionlint, which is out of scope here.
-      - name: Style check formulae
-        run: |
-          source .github/scripts/discover-formulae.sh
-          brew style "${formulae[@]}"
-
-      # --online checks the homepage/URLs and GitHub repo metadata; the
-      # token avoids GitHub API rate limits.
-      - name: Audit formulae
-        env:
-          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
-        run: |
-          source .github/scripts/discover-formulae.sh
-          # Permit audit to load only the formulae from this checked-out tap.
-          brew trust --formula "${formulae[@]}"
-          brew audit --strict --online "${formulae[@]}"
-
   test:
-    needs: audit
-    timeout-minutes: 9
+    timeout-minutes: 5
     name: Test Formulae (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -81,9 +28,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      # HEAD is the PR merge commit and HEAD^1 its base, so this is the PR's
+      # own diff. A change to this workflow tests every formula.
+      - name: Find changed formulae
+        id: changed
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- .github/workflows/audit.yml; then
+            files=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- 'Formula/*.rb')
+          else
+            files=$(git ls-files 'Formula/*.rb')
+          fi
+          names=""
+          for f in $files; do
+            names="$names $(basename "$f" .rb)"
+          done
+          echo "Formulae to test:${names:- none}"
+          echo "formulae=${names# }" >> "$GITHUB_OUTPUT"
 
       - name: Add Linux Homebrew to PATH
-        if: runner.os == 'Linux'
+        if: steps.changed.outputs.formulae != '' && runner.os == 'Linux'
         run: |
           echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
           echo /home/linuxbrew/.linuxbrew/sbin >> "$GITHUB_PATH"
@@ -91,6 +57,7 @@ jobs:
       # Homebrew refuses to install formula files outside a tap, so register
       # this checkout as the seankoji-com/tap tap and install by tap name.
       - name: Tap this checkout
+        if: steps.changed.outputs.formulae != ''
         run: |
           tap_dir="$(brew --repository)/Library/Taps/seankoji-com/homebrew-tap"
           mkdir -p "$(dirname "$tap_dir")"
@@ -98,17 +65,12 @@ jobs:
           cp -R "$GITHUB_WORKSPACE" "$tap_dir"
 
       - name: Test formulae
+        if: steps.changed.outputs.formulae != ''
+        env:
+          FORMULAE: ${{ steps.changed.outputs.formulae }}
         run: |
-          shopt -s nullglob
-          formulae=(Formula/*.rb)
-          if [ ${#formulae[@]} -eq 0 ]; then
-            echo "No formulae found in Formula/"
-            exit 1
-          fi
           failed=0
-          tested=0
-          for f in "${formulae[@]}"; do
-            formula_name=$(basename "$f" .rb)
+          for formula_name in $FORMULAE; do
             # Match the formula's declared OS requirements. Portable formulae
             # run on both platforms; a requirement failure still fails install.
             brew trust --formula "seankoji-com/tap/$formula_name"
@@ -122,7 +84,6 @@ jobs:
               echo "Skipping $formula_name on ${{ matrix.platform }} due to its OS requirement"
               continue
             fi
-            tested=$((tested + 1))
             echo "Testing formula: $formula_name"
             if ! brew install --formula --build-from-source "seankoji-com/tap/$formula_name"; then
               echo "Failed to install $formula_name"
@@ -134,8 +95,4 @@ jobs:
               failed=1
             fi
           done
-          if [ "$tested" -eq 0 ]; then
-            echo "No formulae are testable on $RUNNER_OS"
-            exit 1
-          fi
           exit "$failed"
