@@ -5,20 +5,21 @@
 class Freshen < Formula
   desc "Manage Git repositories and self-hosted GitHub Actions runners"
   homepage "https://github.com/seankoji-com/freshen"
+  version "0.2.2"
   license "Apache-2.0"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.1/freshen_0.2.1_darwin_amd64.tar.gz"
-      sha256 "55c25b05e259e8e61b093d44857b647a325b184c90ba90b3dadab0d4e8737974"
+      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.2/freshen_0.2.2_darwin_amd64.tar.gz"
+      sha256 "377aee4bd814fb0ad420aa0a24e789025fcc21d3ee571450d77cc7c3c0e0d205"
 
       define_method(:install) do
         bin.install "freshen"
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.1/freshen_0.2.1_darwin_arm64.tar.gz"
-      sha256 "03c805f9149934b2c182f2da7a6921598dda25d9db9c53f940f9280760d27c82"
+      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.2/freshen_0.2.2_darwin_arm64.tar.gz"
+      sha256 "3e77438a63db07f5a1be39115ffae13022ee9c5fb36b1ccae12aa1af1d427fab"
 
       define_method(:install) do
         bin.install "freshen"
@@ -28,15 +29,15 @@ class Freshen < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.1/freshen_0.2.1_linux_amd64.tar.gz"
-      sha256 "d17bdd8f787f42b9cda4c5e92f24cff086f698231d21c008b28177eee60bb55a"
+      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.2/freshen_0.2.2_linux_amd64.tar.gz"
+      sha256 "a63261df57c3f1b54572134cf9dcbcc2d76039ba5c6ac561c933b91b2366512e"
       define_method(:install) do
         bin.install "freshen"
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.1/freshen_0.2.1_linux_arm64.tar.gz"
-      sha256 "5144372c1e9c85a532cd91d6c270cb78942b6047261dbcb7fc471b504bc0ee24"
+      url "https://github.com/seankoji-com/freshen/releases/download/v0.2.2/freshen_0.2.2_linux_arm64.tar.gz"
+      sha256 "cbad095a1457ec574cfa50c5efe4f733dd69b7e6e53fa298990473e0151f5cc4"
       define_method(:install) do
         bin.install "freshen"
       end
